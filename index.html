@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>GTA6 SubDub</title>
+
+  <!-- iOS Home Screen Full-Screen App (PWA) -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="GTA6 SubDub" />
+  <meta name="theme-color" content="#0B0A12" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Main Dashboard -->
+  <main id="dashboardView" class="screen">
+    <header class="header-bar">
+      <div>
+        <div class="title-row">
+          <h1 class="app-title">GTA6 SubDub</h1>
+          <span class="badge-pill">Web App · iOS PWA</span>
+        </div>
+        <p class="subtitle-caption">แปลซับเกม &amp; พากย์ไทยเรียลไทม์ (เพิ่มลงหน้าจอโฮมได้)</p>
+      </div>
+      <button id="openSettingsBtn" class="icon-btn" aria-label="ตั้งค่า">⚙️</button>
+    </header>
+
+    <!-- Add to Home Screen Guide (auto-hides once launched from Home Screen icon) -->
+    <section id="pwaBanner" class="pwa-banner hidden">
+      <div>
+        <div class="pwa-banner-title">📲 เพิ่มลงหน้าจอโฮม iPhone กดเข้าเหมือนแอปจริง</div>
+        <div class="pwa-banner-text">
+          เปิดลิงก์นี้ใน <strong>Safari</strong> &rarr; แตะปุ่มแชร์ (<strong>□↑</strong>) ด้านล่าง &rarr; เลือก <strong>"เพิ่มไปยังหน้าจอโฮม"</strong> ไม่ต้องลงผ่าน AltStore และไม่หมดอายุ 7 วัน
+        </div>
+      </div>
+      <button id="closePwaBannerBtn" class="pwa-close" aria-label="ปิด">✕</button>
+    </section>
+
+    <!-- Hero Start Card -->
+    <section class="hero-card">
+      <div class="hero-top">
+        <span class="status-chip">
+          <span id="heroDot" class="dot"></span>
+          <span id="heroReadyText">พร้อมใช้งาน</span>
+        </span>
+        <span id="heroModeBadge" style="font-size:12px;font-weight:700;color:var(--yellow);">โหมดกล้อง</span>
+      </div>
+      <p id="heroDesc" class="hero-desc">
+        ส่องกล้อง iPhone 17 ไปที่ซับทีวี อ่านไวด้วย Gemini Vision 1-Shot หรือ OCR ในเครื่อง พร้อมพากย์ไทยไม่ตัดคำ
+      </p>
+      <button id="startLiveBtn" class="hero-btn">
+        <span>▶</span>
+        <span>เริ่มแปลแบบเรียลไทม์</span>
+      </button>
+    </section>
+
+    <!-- Mode Selector -->
+    <section class="mode-grid">
+      <button id="modeCameraTile" class="mode-tile active">
+        <div class="mode-tile-head">
+          <span>📷</span>
+          <span id="modeCameraCheck" class="ok-mark">✓</span>
+        </div>
+        <div class="mode-tile-title">กล้อง iPhone / มือถือ</div>
+        <div class="mode-tile-sub">ส่องทีวี 1080p · แนะนำ</div>
+      </button>
+      <button id="modeScreenTile" class="mode-tile">
+        <div class="mode-tile-head">
+          <span>🖥️</span>
+          <span id="modeScreenCheck" class="ok-mark hidden">✓</span>
+        </div>
+        <div class="mode-tile-title">แชร์หน้าจอ (PC/Mac)</div>
+        <div class="mode-tile-sub">จับจอ PS Remote Play บนคอม</div>
+      </button>
+    </section>
+
+    <!-- Game Pack Card -->
+    <button id="openGamePackBtn" class="card card-btn">
+      <div class="card-icon purple">🎮</div>
+      <div class="card-body">
+        <div class="card-kicker">เกม &amp; ชุดคำแปลออฟไลน์</div>
+        <div id="dashGameTitle" class="card-title">Grand Theft Auto VI</div>
+        <div id="dashPackMeta" class="card-meta">สแลง 44 คำ · แคชออฟไลน์ 12 ประโยค (0ms)</div>
+      </div>
+      <span style="color:var(--text-sec);font-size:18px;">›</span>
+    </button>
+
+    <!-- Voice Dub Quick Toggle -->
+    <section class="card voice-card">
+      <div class="card-icon pink">🔊</div>
+      <div class="card-body">
+        <div class="card-title">พากย์เสียงไทยอัตโนมัติ</div>
+        <div id="dashVoiceMeta" class="card-meta sec">Apple/Safari Thai TTS (~0.1 วิ)</div>
+      </div>
+      <label class="switch">
+        <input id="dashAutoDubToggle" type="checkbox" checked />
+        <span class="slider-toggle"></span>
+      </label>
+    </section>
+
+    <!-- 4 Status Tiles -->
+    <section class="status-grid">
+      <button class="status-tile" data-open="settings">
+        <div class="status-tile-top">
+          <span>ระบบแปล AI</span>
+          <span id="tileAiStatus" class="ok-mark">✓</span>
+        </div>
+        <div id="tileAiVal" class="status-tile-val">Gemini 3.1 Lite</div>
+      </button>
+      <button class="status-tile" data-open="settings">
+        <div class="status-tile-top">
+          <span>วิธีอ่านซับ (OCR)</span>
+          <span class="ok-mark">✓</span>
+        </div>
+        <div id="tileOcrVal" class="status-tile-val">Vision 1-Shot</div>
+      </button>
+      <button class="status-tile" data-open="games">
+        <div class="status-tile-top">
+          <span>ชุดสแลง / แคช</span>
+          <span class="ok-mark">✓</span>
+        </div>
+        <div id="tilePackVal" class="status-tile-val">44 คำ / 12 บรรทัด</div>
+      </button>
+      <button class="status-tile" data-open="settings">
+        <div class="status-tile-top">
+          <span>PSN ไอดีสำรอง</span>
+          <span id="tilePsnStatus" class="warn-mark">!</span>
+        </div>
+        <div id="tilePsnVal" class="status-tile-val">ตั้งค่าในหน้า ⚙️</div>
+      </button>
+    </section>
+  </main>
+
+  <!-- Live Translator Full-Screen HUD -->
+  <section id="liveView" class="live-screen hidden">
+    <div class="live-top-bar">
+      <button id="closeLiveBtn" class="live-pill">✕</button>
+      <div class="live-pill" style="cursor:default;">
+        <span id="liveDot" class="dot amber"></span>
+        <span id="liveBadgeText">พร้อมเริ่ม</span>
+      </div>
+      <div class="spacer"></div>
+      <button id="toggleSlidersBtn" class="live-pill active-purple">กก</button>
+      <button id="forceScanBtn" class="live-pill pink">⚡ สแกน</button>
+    </div>
+
+    <div id="liveSlidersBar" class="sliders-bar">
+      <div class="slider-row">
+        <span>ก</span>
+        <input id="fontSlider" type="range" min="15" max="38" step="1" value="24" />
+        <span style="font-size:17px;font-weight:800;color:#fff;">ก</span>
+      </div>
+      <div class="slider-row">
+        <span>🌙</span>
+        <input id="brightnessSlider" type="range" min="20" max="100" step="5" value="100" />
+        <span>☀️</span>
+      </div>
+    </div>
+
+    <div class="video-stage">
+      <video id="liveVideo" autoplay playsinline muted></video>
+      <div id="dimOverlay" class="dim-overlay"></div>
+
+      <div class="video-hud-top">
+        <span id="cameraHintChip" class="hud-chip">เล็งซับทีวีให้อยู่ในกรอบเหลือง</span>
+        <div class="zoom-group">
+          <button class="zoom-btn active" data-zoom="1">1x</button>
+          <button class="zoom-btn" data-zoom="1.5">1.5x</button>
+          <button class="zoom-btn" data-zoom="2">2x</button>
+        </div>
+      </div>
+
+      <div class="aim-box">
+        <span class="aim-label">วางซับไตเติลเกมในกรอบนี้</span>
+      </div>
+    </div>
+
+    <div id="subtitleTapArea" class="subtitle-panel">
+      <div id="liveEnglishText" class="live-en"></div>
+      <div id="liveThaiText" class="live-th">เล็งกล้องไปที่ซับไตเติลเกม แล้วกด ▶ เริ่ม</div>
+      <div id="liveEngineHint" class="live-engine-hint">พร้อมใช้งาน · แตะปุ่ม ⚡ สแกน เพื่อแปลทันทีได้ตลอด</div>
+    </div>
+
+    <div class="live-bottom-bar">
+      <button id="liveSwitchModeBtn" class="ctrl-btn">
+        <span class="ico">📷</span>
+        <span id="liveModeLabel">CAM</span>
+      </button>
+      <button id="liveMuteBtn" class="ctrl-btn">
+        <span id="liveMuteIcon" class="ico">🔊</span>
+        <span id="liveMuteLabel">เสียง</span>
+      </button>
+      <button id="liveDubBtn" class="ctrl-btn active-pink">
+        <span class="ico">🗣</span>
+        <span>พากย์</span>
+      </button>
+      <button id="liveStartStopBtn" class="start-stop-btn">▶ เริ่ม</button>
+    </div>
+  </section>
+
+  <!-- Settings Sheet Modal -->
+  <div id="settingsModal" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <button id="cancelSettingsBtn" class="modal-action muted">ยกเลิก</button>
+        <h2>ตั้งค่าระบบแปล &amp; พากย์</h2>
+        <button id="saveSettingsBtn" class="modal-action">บันทึก</button>
+      </div>
+      <div class="modal-content">
+        <!-- AI Model & OCR -->
+        <div class="form-section">
+          <h3>✨ AI แปลภาษา &amp; วิธีอ่านซับ (OCR)</h3>
+          <label class="field-label" for="geminiKeyInput">Gemini API Key</label>
+          <input id="geminiKeyInput" class="text-input" type="password" placeholder="AIzaSy..." autocomplete="off" />
+
+          <label class="field-label" for="geminiModelSelect">โมเดลแปลภาษา</label>
+          <select id="geminiModelSelect" class="select-input">
+            <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite (แนะนำ — ไว ~0.5 วิ + โควต้าฟรีเยอะ)</option>
+            <option value="instant_free">แปลด่วนฟรีไม่จำกัด (~0.2 วิ — ไม่ใช้โควต้า Gemini)</option>
+            <option value="gemini-3.8-flash">Gemini 3.8 Flash (สแลงฉลาดขึ้น — ฟรี 20 ครั้ง/วัน)</option>
+            <option value="gemini-3.8-pro">Gemini 3.8 Pro (ฉลาดสุด — บัญชีจ่ายเงิน)</option>
+          </select>
+
+          <label class="field-label" for="ocrEngineSelect">วิธีอ่านซับจากกล้อง</label>
+          <select id="ocrEngineSelect" class="select-input">
+            <option value="vision">⚡ Gemini Vision 1-Shot (แนะนำ! อ่าน+แปลรอบเดียว แม่นสุด ~0.6 วิ)</option>
+            <option value="local_ocr">📱 OCR ในเครื่อง (Tesseract.js + แปลด่วนฟรี 2 จังหวะ ไม่กินโควต้า)</option>
+          </select>
+          <div class="helper-note">
+            * โหมด Vision 1-Shot จะตรวจจับความเปลี่ยนแปลงของพิกเซลซับในเครื่องก่อนส่งภาพเฉพาะแถบล่าง (~15KB) ทำให้ทั้งแม่นและประหยัดโควต้า (ถ้าไม่ใส่ Gemini Key ระบบจะสลับไปใช้ OCR ในเครื่อง + แปลฟรีให้อัตโนมัติ)
+          </div>
+        </div>
+
+        <!-- Voice Dubbing -->
+        <div class="form-section">
+          <h3>🔊 เสียงพากย์ไทย (Smart Queue ไม่ตัดคำ)</h3>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+            <div>
+              <div style="font-size:13px;font-weight:700;">เปิดพากย์เสียงอัตโนมัติ</div>
+              <div class="helper-note">อ่านจบประโยคไม่ตัดคำ และข้ามคิวเก่าอัตโนมัติ</div>
+            </div>
+            <label class="switch">
+              <input id="settingsAutoDubToggle" type="checkbox" checked />
+              <span class="slider-toggle"></span>
+            </label>
+          </div>
+
+          <label class="field-label" for="voiceEngineSelect">เครื่องยนต์เสียงพากย์</label>
+          <select id="voiceEngineSelect" class="select-input">
+            <option value="apple">Apple / Safari Thai TTS (~0.1 วิ ฟรี แนะนำ!)</option>
+            <option value="elevenlabs">ElevenLabs Flash v2.5 (~0.6-1 วิ เสียงธรรมชาติสุด)</option>
+            <option value="gemini">Gemini TTS (~4-6 วิ เสียง AI หลายโทน)</option>
+          </select>
+
+          <div id="appleVoiceTip" class="helper-note yellow">
+            ทิป iPhone 17: ไปที่ <strong>การตั้งค่า &gt; การช่วยการเข้าถึง &gt; เนื้อหาที่อ่าน &gt; เสียง &gt; ไทย</strong> แล้วโหลดเสียง <strong>Kanya (แบบปรับปรุง)</strong> เสียงจะชัดและเป็นธรรมชาติขึ้นมากครับ
+          </div>
+
+          <div id="elevenLabsFields" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
+            <label class="field-label" for="elevenKeyInput">ElevenLabs API Key</label>
+            <input id="elevenKeyInput" class="text-input" type="password" placeholder="sk_..." autocomplete="off" />
+            <label class="field-label" for="elevenVoiceInput">ElevenLabs Voice ID</label>
+            <input id="elevenVoiceInput" class="text-input" type="text" placeholder="21m00Tcm4TlvDq8ikWAM" autocomplete="off" />
+          </div>
+
+          <div id="geminiVoiceFields" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
+            <label class="field-label" for="geminiVoiceSelect">เสียงพากย์ Gemini</label>
+            <select id="geminiVoiceSelect" class="select-input">
+              <option value="Fenrir">Fenrir (ชาย เสียงเข้มสไตล์แอคชั่น)</option>
+              <option value="Puck">Puck (ชาย เสียงกระฉับกระเฉง)</option>
+              <option value="Charon">Charon (ชาย เสียงทุ้มนุ่ม)</option>
+              <option value="Kore">Kore (หญิง เสียงคมชัด)</option>
+              <option value="Aoede">Aoede (หญิง เสียงธรรมชาติ)</option>
+              <option value="Zephyr">Zephyr (กลาง โทนใส)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- PSN 2nd Account & PS5 IP -->
+        <div class="form-section">
+          <h3>🎮 PS5 Remote Play (ไอดี PSN สำรอง &amp; IP เครื่อง)</h3>
+          <label class="field-label" for="psnIdInput">PSN Account ID (Base64 ของไอดีสำรอง)</label>
+          <input id="psnIdInput" class="text-input" type="text" placeholder="วางรหัส Base64 เช่น AAAAAAAAAAE=" autocomplete="off" />
+          <div id="psnValidationText" class="helper-note"></div>
+          <a class="link-btn" href="https://psn.flipscreen.games/" target="_blank" rel="noopener noreferrer">
+            🌐 เปิดเว็บหา PSN Account ID (psn.flipscreen.games) &nearr;
+          </a>
+
+          <label class="field-label" for="ps5HostInput">IP เครื่อง PS5 (ไม่บังคับ)</label>
+          <input id="ps5HostInput" class="text-input" type="text" placeholder="เช่น 192.168.1.50" autocomplete="off" />
+        </div>
+
+        <!-- Live Test -->
+        <div class="form-section">
+          <button id="testTranslateDubBtn" class="primary-btn">🔊 ทดสอบแปล + พากย์เสียง (ประโยค GTA 6)</button>
+          <div id="testResultBox" class="test-output hidden"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Pack Sheet Modal -->
+  <div id="gameModal" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <span style="width:48px;"></span>
+        <h2>เลือกเกม &amp; ชุดภาษา</h2>
+        <button id="closeGameModalBtn" class="modal-action">เสร็จสิ้น</button>
+      </div>
+      <div class="modal-content">
+        <div id="gameListContainer" style="display:flex;flex-direction:column;gap:10px;"></div>
+
+        <div class="form-section" style="border-color:rgba(255,232,74,0.3);">
+          <h3>⚡ ชุดคำแปลออฟไลน์ &amp; แคชอัตโนมัติ (0ms)</h3>
+          <div class="helper-note">
+            ปัจจุบัน GTA 6 มีเฉพาะบนคอนโซล (PS5/Xbox) จึงยังไม่มีไฟล์บทพูดสาธารณะครบทั้ง 5 Chapter ให้โหลด แอปจึงใส่ชุดคำสแลง Vice City + ประโยคฮิตติดเครื่องไว้ให้ พร้อมบันทึกทุกประโยคที่แปลแล้วลงแคชออฟไลน์อัตโนมัติ (เจอซ้ำขึ้นทันที 0ms) และรองรับนำเข้าไฟล์ JSON ชุดคำแปลเสริมผ่าน URL
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3>ลิงก์ไฟล์ JSON ชุดคำแปลเสริม (ไม่บังคับ)</h3>
+          <input id="customPackUrlInput" class="text-input" type="url" placeholder="https://.../gta6_th_pack.json (เว้นว่าง = ชุดในเครื่อง)" />
+          <div class="helper-note">รองรับ JSON ที่มี "glossary": {"EN":"TH"} และ "lines": {"ประโยคอังกฤษ":"ประโยคไทย"}</div>
+          <button id="installPackBtn" class="primary-btn">⬇️ ดาวน์โหลด / อัปเดตชุดภาษาเกมนี้</button>
+          <div id="packStatusMsg" class="helper-note" style="color:var(--green);"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
