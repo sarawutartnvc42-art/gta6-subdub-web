@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gta6-subdub-v3';
+const CACHE_NAME = 'gta6-subdub-v4';
 const SHELL_ASSETS = [
   '/',
   '/index.html',

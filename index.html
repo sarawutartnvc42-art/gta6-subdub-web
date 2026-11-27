@@ -319,24 +319,30 @@
         <h3>ขั้นที่ 1: บัญชี PSN ที่ 2 (ไม่แย่งจอยหลัก)</h3>
         <span id="wizStep1Badge" class="wizard-step-badge">●</span>
       </div>
-      <div class="helper-note">
-        แนะนำ: กดปุ่มแรกพิมพ์แค่ชื่อ PSN Online ID บัญชีที่ 2 (ไม่ต้องกรอกรหัสผ่าน) แล้วก็อป Encoded ID มาวาง <strong>หรือ</strong> กดเปิดหน้าล็อกอิน Sony ด้านล่าง พอถึงหน้าว่างสีขาวให้ก็อปลิงก์ด้านบน (ที่มี <code>?code=...</code>) มาวางแล้วกดบันทึก
+
+      <button id="wizOpenSonyLoginBtn" type="button" class="wizard-gradient-btn">
+        <span>🌐</span>
+        <span>1. เปิดหน้าล็อกอิน Sony (แนะนำ — ไวสุด)</span>
+      </button>
+
+      <div class="helper-note yellow">
+        <strong>สำคัญมาก:</strong> พอล็อกอิน Sony เสร็จแล้วขึ้น <strong>หน้าขาวเขียนว่า "redirect"</strong> = <strong>ล็อกอินผ่านแล้ว (ไม่ได้พัง!)</strong><br />
+        ให้แตะแถบเว็บด้านล่าง (<code>remoteplay.dl.playstation.net</code>) &rarr; กด <strong>คัดลอก</strong> &rarr; กดกลับแอปแล้วแตะปุ่ม <strong>📋 วางลิงก์ &amp; ยืนยันล็อกอิน</strong> ด้านล่างนี้ทันที (ต้องทำภายใน 1 นาทีก่อนโค้ดหมดอายุ)
       </div>
 
-      <a class="wizard-gradient-btn" href="https://psn.flipscreen.games/" target="_blank" rel="noopener noreferrer">
-        <span>🔍</span>
-        <span>หา Account ID จากชื่อ PSN (ไม่ต้องใส่รหัส)</span>
-      </a>
-
-      <button id="wizOpenSonyLoginBtn" type="button" class="wizard-secondary-btn">
-        <span>🌐</span>
-        <span>หรือเปิดหน้าล็อกอิน Sony (Safari / Chrome)</span>
+      <button id="wizPasteAndSaveBtn" type="button" class="wizard-save-btn" style="width:100%;padding:13px 16px;">
+        📋 2. วางลิงก์จากหน้า redirect &amp; ยืนยันล็อกอินทันที
       </button>
 
       <div class="wizard-inline-row">
-        <input id="wizAccountIdInput" class="wizard-pill-input" type="text" placeholder="วางลิงก์ ?code=... หรือ Encoded ID (Base64)" autocomplete="off" />
+        <input id="wizAccountIdInput" class="wizard-pill-input" type="text" placeholder="หรือกดค้างวางลิงก์ ?code=... / Base64 ที่นี่" autocomplete="off" />
         <button id="wizSaveAccountBtn" type="button" class="wizard-save-btn">บันทึก</button>
       </div>
+
+      <a class="wizard-secondary-btn" href="https://psn.flipscreen.games/" target="_blank" rel="noopener noreferrer">
+        <span>🔍</span>
+        <span>วิธีสำรอง: หา Account ID จากชื่อ PSN (psn.flipscreen.games)</span>
+      </a>
 
       <div id="wizStep1Status" class="wizard-status-box hidden"></div>
     </div>

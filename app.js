@@ -1256,7 +1256,30 @@ function bindEvents() {
   // PS5 3-step wizard events
   $('closePs5WizardBtn').onclick = closePs5Wizard;
   $('wizOpenSonyLoginBtn').onclick = () => {
+    setWizardBox(
+      $('wizStep1Status'),
+      'กำลังเปิดหน้าล็อกอิน Sony...\nพอล็อกอินเสร็จและขึ้นหน้าขาวคำว่า "redirect" ให้แตะแถบเว็บด้านล่าง -> คัดลอก -> กลับมากดปุ่ม "📋 วางลิงก์ & ยืนยันล็อกอินทันที"',
+      'warn'
+    );
     window.open(SONY_OAUTH_URL, '_blank', 'noopener,noreferrer');
+  };
+  $('wizPasteAndSaveBtn').onclick = async () => {
+    const box = $('wizStep1Status');
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
+        const clip = (await navigator.clipboard.readText()).trim();
+        if (clip) {
+          $('wizAccountIdInput').value = clip;
+          await handleWizardSaveAccount();
+          return;
+        }
+      }
+      $('wizAccountIdInput').focus();
+      setWizardBox(box, 'กรุณากดค้างในช่องกรอกด้านล่างแล้วเลือก "วาง" (Paste) จากนั้นกดปุ่ม บันทึก ครับ', 'warn');
+    } catch {
+      $('wizAccountIdInput').focus();
+      setWizardBox(box, 'iPhone ไม่อนุญาตให้อ่านคลิปบอร์ดอัตโนมัติ — กรุณากดค้างในช่องกรอกด้านล่างแล้วเลือก "วาง" จากนั้นกด บันทึก ครับ', 'warn');
+    }
   };
   $('wizSaveAccountBtn').onclick = handleWizardSaveAccount;
   $('wizPs5IpInput').oninput = () => {
