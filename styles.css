@@ -676,7 +676,7 @@ select {
 .modal-sheet {
   width: 100%;
   max-width: 560px;
-  max-height: 90vh;
+  max-height: calc(100dvh - max(58px, var(--safe-top)));
   background: var(--bg);
   border-top-left-radius: 22px;
   border-top-right-radius: 22px;
@@ -690,9 +690,10 @@ select {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 16px;
+  padding: 15px 16px;
   border-bottom: 1px solid var(--border);
   background: var(--card);
+  flex-shrink: 0;
 }
 
 .modal-header h2 {
@@ -717,7 +718,7 @@ select {
 
 .modal-content {
   padding: 16px;
-  padding-bottom: calc(24px + var(--safe-bottom));
+  padding-bottom: calc(28px + var(--safe-bottom));
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -826,3 +827,186 @@ select {
   border-color: var(--purple);
   background: var(--card-elevated);
 }
+
+/* PS5 3-Step Connect Wizard (matching Android screenshot) */
+.wizard-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: calc(14px + var(--safe-top)) 16px calc(24px + var(--safe-bottom));
+  overflow-y: auto;
+}
+
+.wizard-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.wizard-close-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--card-elevated);
+  color: #fff;
+  font-size: 17px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.wizard-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.wizard-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 16px;
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.wizard-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.wizard-card-head h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.wizard-step-badge {
+  font-size: 16px;
+  font-weight: 800;
+  color: #facc15;
+}
+
+.wizard-step-badge.done {
+  color: #4ade80;
+}
+
+.wizard-gradient-btn {
+  width: 100%;
+  border: none;
+  border-radius: 999px;
+  padding: 13px 16px;
+  background: linear-gradient(90deg, #8b5cf6 0%, #c084fc 35%, #f59e6c 100%);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+}
+
+.wizard-gradient-btn:active {
+  transform: scale(0.985);
+}
+
+.wizard-secondary-btn {
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  padding: 12px 16px;
+  background: var(--card-elevated);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+}
+
+.wizard-inline-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wizard-pill-input {
+  flex: 1;
+  min-width: 0;
+  background: rgba(11, 10, 18, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  padding: 12px 15px;
+  color: #fff;
+  font-size: 13.5px;
+  outline: none;
+}
+
+.wizard-pill-input:focus {
+  border-color: var(--purple);
+}
+
+.wizard-pill-input.pin-input {
+  text-align: center;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 3px;
+}
+
+.wizard-save-btn {
+  border: none;
+  border-radius: 999px;
+  padding: 12px 18px;
+  background: linear-gradient(135deg, #9d174d, #db2777);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.wizard-save-btn:disabled {
+  opacity: 0.5;
+}
+
+.wizard-status-box {
+  border-radius: 14px;
+  padding: 11px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  background: rgba(34, 197, 94, 0.12);
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  color: #bbf7d0;
+  white-space: pre-wrap;
+}
+
+.wizard-status-box.warn {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.42);
+  color: #fde68a;
+}
+
+.wizard-status-box.error {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.42);
+  color: #fecaca;
+}
+

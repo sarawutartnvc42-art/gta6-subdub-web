@@ -3,6 +3,21 @@ import { VoiceRouter } from '/voice-router.js';
 
 const STORAGE_KEY = 'gta6_subdub_web_settings_v2';
 
+const SONY_OAUTH_URL =
+  'https://auth.api.sonyentertainmentnetwork.com/2.0/oauth/authorize' +
+  '?service_entity=urn:service-entity:psn' +
+  '&response_type=code' +
+  '&client_id=ba495a24-818c-472b-b12d-ff231c1b5745' +
+  '&redirect_uri=https://remoteplay.dl.playstation.net/remoteplay/redirect' +
+  '&scope=psn:clientapp' +
+  '&request_locale=en_US' +
+  '&ui=pr' +
+  '&service_logo=ps' +
+  '&layout_type=popup' +
+  '&smcid=remoteplay' +
+  '&prompt=always' +
+  '&PlatformPrivacyWs1=minimal&';
+
 const DEFAULT_SETTINGS = {
   geminiAPIKey: '',
   geminiModel: 'gemini-3.1-flash-lite',
@@ -19,7 +34,9 @@ const DEFAULT_SETTINGS = {
   subtitleFontSize: 24,
   brightnessPercent: 100,
   psnAccountIdBase64: '',
-  ps5Host: ''
+  psnOnlineId: '',
+  ps5Host: '',
+  ps5Pin: ''
 };
 
 let settings = loadSettings();
@@ -153,9 +170,21 @@ function refreshDashboard() {
   $('tilePackVal').textContent = `${gCount} คำ / ${lCount} บรรทัด`;
 
   const psnOk = isPsnBase64Valid(settings.psnAccountIdBase64);
-  $('tilePsnVal').textContent = psnOk ? 'บันทึก ID แล้ว' : 'ตั้งค่าในหน้า ⚙️';
-  $('tilePsnStatus').textContent = psnOk ? '✓' : '!';
-  $('tilePsnStatus').className = psnOk ? 'ok-mark' : 'warn-mark';
+  const ipOk = Boolean(settings.ps5Host.trim());
+  const pinOk = /^\d{8}$/.test(settings.ps5Pin || '');
+  if (psnOk && ipOk && pinOk) {
+    $('tilePsnVal').textContent = `PS5 ${settings.ps5Host} (ตั้งค่าครบ)`;
+    $('tilePsnStatus').textContent = '✓';
+    $('tilePsnStatus').className = 'ok-mark';
+  } else if (psnOk) {
+    $('tilePsnVal').textContent = settings.psnOnlineId ? `PSN: ${settings.psnOnlineId}` : 'ล็อกอิน PSN แล้ว';
+    $('tilePsnStatus').textContent = '✓';
+    $('tilePsnStatus').className = 'ok-mark';
+  } else {
+    $('tilePsnVal').textContent = 'เชื่อมต่อ PS5 (3 ขั้น)';
+    $('tilePsnStatus').textContent = '!';
+    $('tilePsnStatus').className = 'warn-mark';
+  }
 }
 
 // MARK: - Wake Lock (Keep iPhone Screen On)
@@ -732,6 +761,27 @@ function closeLiveScreen() {
 
 // MARK: - Settings Modal
 
+function updateSettingsPs5Summary() {
+  const parts = [];
+  if (isPsnBase64Valid(settings.psnAccountIdBase64)) {
+    parts.push(settings.psnOnlineId ? `PSN: ${settings.psnOnlineId} ✓` : 'PSN ID ✓');
+  }
+  if (settings.ps5Host.trim()) {
+    parts.push(`IP: ${settings.ps5Host.trim()}`);
+  }
+  if (/^\d{8}$/.test(settings.ps5Pin || '')) {
+    parts.push('PIN 8 หลัก ✓');
+  }
+  const el = $('settingsPs5Summary');
+  if (parts.length > 0) {
+    el.textContent = `สถานะปัจจุบัน: ${parts.join(' · ')}`;
+    el.style.color = 'var(--green)';
+  } else {
+    el.textContent = 'ยังไม่ได้ตั้งค่าบัญชี PSN ที่ 2 / IP / PIN 8 หลัก';
+    el.style.color = 'var(--text-sec)';
+  }
+}
+
 function openSettingsModal() {
   $('geminiKeyInput').value = settings.geminiAPIKey;
   $('geminiModelSelect').value = settings.geminiModel;
@@ -746,6 +796,7 @@ function openSettingsModal() {
   $('testResultBox').classList.add('hidden');
   updateVoiceFieldsVisibility();
   updatePsnValidationNote();
+  updateSettingsPs5Summary();
   $('settingsModal').classList.remove('hidden');
 }
 
@@ -763,16 +814,57 @@ function updatePsnValidationNote() {
     el.textContent = '';
     return;
   }
+  if (val.includes('code=')) {
+    el.textContent = '✓ พบโค้ดล็อกอิน Sony (?code=...) — กดบันทึกเพื่อแปลงเป็น Account ID อัตโนมัติ';
+    el.style.color = 'var(--cyan)';
+    return;
+  }
   if (isPsnBase64Valid(val)) {
     el.textContent = '✓ รูปแบบ PSN Account ID (8-byte Base64) ถูกต้อง';
     el.style.color = 'var(--green)';
   } else {
-    el.textContent = '⚠️ รหัสยังไม่ครบ 8-byte Base64 กรุณาคัดลอกใหม่';
+    el.textContent = '⚠️ รหัสยังไม่ครบ 8-byte Base64 หรือวางลิงก์ ?code=... จากหน้าล็อกอิน Sony';
     el.style.color = 'var(--amber)';
   }
 }
 
-function readSettingsFromForm() {
+async function resolvePsnAccountInput(rawInput) {
+  const trimmed = String(rawInput || '').trim();
+  if (!trimmed) {
+    throw new Error('กรุณาวางลิงก์ ?code=... หลังล็อกอิน Sony หรือ Encoded ID (Base64) ก่อนครับ');
+  }
+
+  // Case 1: User pasted Sony OAuth redirect URL containing ?code=...
+  if (trimmed.includes('code=')) {
+    const res = await fetch('/api/psn-auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ redirectUrlOrCode: trimmed })
+    });
+    const json = await res.json();
+    if (!res.ok || !json.accountIdBase64) {
+      throw new Error(json.error || `ดึง Account ID จาก Sony ไม่สำเร็จ (HTTP ${res.status})`);
+    }
+    return {
+      accountIdBase64: json.accountIdBase64,
+      onlineId: json.onlineId || '',
+      fromSonyOAuth: true
+    };
+  }
+
+  // Case 2: Direct 8-byte Base64 Account ID from psn.flipscreen.games
+  if (!isPsnBase64Valid(trimmed)) {
+    throw new Error('กรุณาวางลิงก์ ?code=... จากหน้าล็อกอิน Sony หรือค่า Encoded ID (8 bytes Base64) จาก psn.flipscreen.games');
+  }
+
+  return {
+    accountIdBase64: trimmed,
+    onlineId: settings.psnOnlineId || '',
+    fromSonyOAuth: false
+  };
+}
+
+async function readSettingsFromForm() {
   settings.geminiAPIKey = $('geminiKeyInput').value.trim();
   settings.geminiModel = $('geminiModelSelect').value;
   settings.ocrEngine = $('ocrEngineSelect').value;
@@ -781,14 +873,168 @@ function readSettingsFromForm() {
   settings.elevenLabsAPIKey = $('elevenKeyInput').value.trim();
   settings.elevenLabsVoiceID = $('elevenVoiceInput').value.trim() || '21m00Tcm4TlvDq8ikWAM';
   settings.geminiTtsVoice = $('geminiVoiceSelect').value;
-  settings.psnAccountIdBase64 = $('psnIdInput').value.trim();
   settings.ps5Host = $('ps5HostInput').value.trim();
+
+  const rawPsn = $('psnIdInput').value.trim();
+  if (rawPsn.includes('code=')) {
+    try {
+      const resolved = await resolvePsnAccountInput(rawPsn);
+      settings.psnAccountIdBase64 = resolved.accountIdBase64;
+      settings.psnOnlineId = resolved.onlineId;
+      $('psnIdInput').value = resolved.accountIdBase64;
+    } catch {
+      settings.psnAccountIdBase64 = rawPsn;
+    }
+  } else {
+    settings.psnAccountIdBase64 = rawPsn;
+  }
+
   saveSettings();
+}
+
+// MARK: - PS5 3-Step Connect Wizard (Sony OAuth + IP + 8-Digit PIN)
+
+function setWizardBox(el, text, variant = 'ok') {
+  el.textContent = text;
+  el.classList.remove('hidden', 'warn', 'error');
+  if (variant === 'warn') el.classList.add('warn');
+  if (variant === 'error') el.classList.add('error');
+}
+
+function refreshPs5WizardBadges() {
+  const psnOk = isPsnBase64Valid(settings.psnAccountIdBase64);
+  const ipOk = Boolean(($('wizPs5IpInput').value || settings.ps5Host).trim());
+  const pinOk = /^\d{8}$/.test(($('wizPinInput').value || settings.ps5Pin).trim());
+
+  $('wizStep1Badge').textContent = psnOk ? '✓' : '●';
+  $('wizStep1Badge').classList.toggle('done', psnOk);
+
+  $('wizStep2Badge').textContent = ipOk ? '✓' : '●';
+  $('wizStep2Badge').classList.toggle('done', ipOk);
+
+  $('wizStep3Badge').textContent = psnOk && ipOk && pinOk ? '✓' : '●';
+  $('wizStep3Badge').classList.toggle('done', psnOk && ipOk && pinOk);
+}
+
+function openPs5Wizard() {
+  $('wizAccountIdInput').value = settings.psnAccountIdBase64 || '';
+  $('wizPs5IpInput').value = settings.ps5Host || '';
+  $('wizPinInput').value = settings.ps5Pin || '';
+  $('wizStep1Status').classList.add('hidden');
+  $('wizPairStatus').classList.add('hidden');
+
+  if (isPsnBase64Valid(settings.psnAccountIdBase64)) {
+    const label = settings.psnOnlineId
+      ? `✓ เชื่อมบัญชี PSN ที่ 2 แล้ว (${settings.psnOnlineId}) · ID: ${settings.psnAccountIdBase64}`
+      : `✓ บันทึก Account ID บัญชี PSN ที่ 2 แล้ว: ${settings.psnAccountIdBase64}`;
+    setWizardBox($('wizStep1Status'), label, 'ok');
+  }
+
+  refreshPs5WizardBadges();
+  $('ps5WizardView').classList.remove('hidden');
+}
+
+function closePs5Wizard() {
+  $('ps5WizardView').classList.add('hidden');
+  $('psnIdInput').value = settings.psnAccountIdBase64 || '';
+  $('ps5HostInput').value = settings.ps5Host || '';
+  updatePsnValidationNote();
+  updateSettingsPs5Summary();
+  refreshDashboard();
+}
+
+async function handleWizardSaveAccount() {
+  const btn = $('wizSaveAccountBtn');
+  const box = $('wizStep1Status');
+  const raw = $('wizAccountIdInput').value.trim();
+
+  btn.disabled = true;
+  if (raw.includes('code=')) {
+    setWizardBox(box, 'กำลังดึงข้อมูลบัญชี PSN จาก Sony...', 'warn');
+  }
+
+  try {
+    const resolved = await resolvePsnAccountInput(raw);
+    settings.psnAccountIdBase64 = resolved.accountIdBase64;
+    if (resolved.onlineId) settings.psnOnlineId = resolved.onlineId;
+    saveSettings();
+
+    $('wizAccountIdInput').value = resolved.accountIdBase64;
+    const msg = resolved.fromSonyOAuth
+      ? `✓ ล็อกอิน Sony สำเร็จ!${resolved.onlineId ? ` (${resolved.onlineId})` : ''}\nEncoded Account ID: ${resolved.accountIdBase64}`
+      : `✓ บันทึกบัญชี PSN ที่ 2 เรียบร้อย: ${resolved.accountIdBase64}`;
+    setWizardBox(box, msg, 'ok');
+    refreshPs5WizardBadges();
+    refreshDashboard();
+  } catch (err) {
+    setWizardBox(box, `❌ ${err.message}`, 'error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function handleWizardPairPs5() {
+  const btn = $('wizPairBtn');
+  const box = $('wizPairStatus');
+  const typedAcc = $('wizAccountIdInput').value.trim();
+
+  btn.disabled = true;
+  btn.textContent = 'กำลังตรวจสอบข้อมูลจับคู่ PS5...';
+
+  try {
+    // Auto-save / auto-exchange Step 1 if user pasted without tapping บันทึก
+    if (typedAcc && typedAcc !== settings.psnAccountIdBase64) {
+      const resolved = await resolvePsnAccountInput(typedAcc);
+      settings.psnAccountIdBase64 = resolved.accountIdBase64;
+      if (resolved.onlineId) settings.psnOnlineId = resolved.onlineId;
+      $('wizAccountIdInput').value = resolved.accountIdBase64;
+      setWizardBox($('wizStep1Status'), `✓ บันทึกบัญชี PSN เรียบร้อย: ${resolved.accountIdBase64}`, 'ok');
+    }
+
+    if (!isPsnBase64Valid(settings.psnAccountIdBase64)) {
+      setWizardBox(box, '❌ กรุณาล็อกอิน Sony หรือวาง Account ID ในขั้นที่ 1 ก่อนครับ', 'error');
+      return;
+    }
+
+    const hostIp = $('wizPs5IpInput').value.trim();
+    if (!hostIp) {
+      setWizardBox(box, '❌ กรุณากรอก IP ของเครื่อง PS5 ในขั้นที่ 2 (เช่น 192.168.1.107)', 'error');
+      return;
+    }
+
+    const pinStr = $('wizPinInput').value.replace(/\D/g, '').trim();
+    $('wizPinInput').value = pinStr;
+    if (!/^\d{8}$/.test(pinStr)) {
+      setWizardBox(box, '❌ กรุณากรอก PIN ตัวเลข 8 หลักจากหน้าจอ PS5 ให้ครบครับ', 'error');
+      return;
+    }
+
+    settings.ps5Host = hostIp;
+    settings.ps5Pin = pinStr;
+    saveSettings();
+    refreshPs5WizardBadges();
+    refreshDashboard();
+
+    setWizardBox(
+      box,
+      `✓ บันทึกข้อมูล PS5 ครบทั้ง 3 ขั้นตอนแล้ว! (PSN ID ✓ · IP: ${hostIp} · PIN: ${pinStr})\n\n` +
+        '⚠️ ข้อจำกัดของเว็บ Vercel บน Safari (iPhone): เบราว์เซอร์ไม่สามารถส่งสัญญาณ UDP Remote Play (พอร์ต 9302/9295) ตรงเข้าเครื่อง PS5 ในวง Wi-Fi เพื่อดึงภาพเกมเข้ามาในหน้าเว็บได้เหมือนแอป Android (chiaki-ng)\n\n' +
+        'วิธีใช้งานจริงบน iPhone 17:\n' +
+        '1) กดใช้ "โหมดกล้อง 1080p" ส่องหน้าจอทีวีในหน้านี้ได้เลย (แปลซับ + พากย์ไทยเรียลไทม์ทันที)\n' +
+        '2) หรือเปิดเว็บนี้บนคอม Windows แล้วกดโหมด "แชร์หน้าจอ (PC/Mac)" จับภาพหน้าต่างแอป PS Remote Play / Chiaki-ng บนคอมครับ',
+      'warn'
+    );
+  } catch (err) {
+    setWizardBox(box, `❌ ${err.message}`, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'จับคู่ PS5 ทันที';
+  }
 }
 
 async function runLiveTest() {
   VoiceRouter.unlockOnUserGesture();
-  readSettingsFromForm();
+  await readSettingsFromForm();
   const btn = $('testTranslateDubBtn');
   const out = $('testResultBox');
   btn.disabled = true;
@@ -905,6 +1151,8 @@ function bindEvents() {
         $('packStatusMsg').textContent = '';
         renderGameModal();
         $('gameModal').classList.remove('hidden');
+      } else if (tile.dataset.open === 'ps5wizard') {
+        openPs5Wizard();
       } else {
         openSettingsModal();
       }
@@ -995,14 +1243,35 @@ function bindEvents() {
 
   // Settings modal events
   $('cancelSettingsBtn').onclick = () => $('settingsModal').classList.add('hidden');
-  $('saveSettingsBtn').onclick = () => {
-    readSettingsFromForm();
+  $('saveSettingsBtn').onclick = async () => {
+    await readSettingsFromForm();
     $('settingsModal').classList.add('hidden');
     refreshDashboard();
   };
+  $('openPs5WizardFromSettingsBtn').onclick = openPs5Wizard;
   $('voiceEngineSelect').onchange = updateVoiceFieldsVisibility;
   $('psnIdInput').oninput = updatePsnValidationNote;
   $('testTranslateDubBtn').onclick = runLiveTest;
+
+  // PS5 3-step wizard events
+  $('closePs5WizardBtn').onclick = closePs5Wizard;
+  $('wizOpenSonyLoginBtn').onclick = () => {
+    window.open(SONY_OAUTH_URL, '_blank', 'noopener,noreferrer');
+  };
+  $('wizSaveAccountBtn').onclick = handleWizardSaveAccount;
+  $('wizPs5IpInput').oninput = () => {
+    settings.ps5Host = $('wizPs5IpInput').value.trim();
+    saveSettings();
+    refreshPs5WizardBadges();
+  };
+  $('wizPinInput').oninput = () => {
+    const clean = $('wizPinInput').value.replace(/\D/g, '').slice(0, 8);
+    $('wizPinInput').value = clean;
+    settings.ps5Pin = clean;
+    saveSettings();
+    refreshPs5WizardBadges();
+  };
+  $('wizPairBtn').onclick = handleWizardPairPs5;
 
   // Game modal events
   $('closeGameModalBtn').onclick = () => {
@@ -1019,3 +1288,4 @@ registerServiceWorker();
 initPwaBanner();
 bindEvents();
 refreshDashboard();
+

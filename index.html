@@ -126,12 +126,12 @@
         </div>
         <div id="tilePackVal" class="status-tile-val">44 คำ / 12 บรรทัด</div>
       </button>
-      <button class="status-tile" data-open="settings">
+      <button class="status-tile" data-open="ps5wizard">
         <div class="status-tile-top">
-          <span>PSN ไอดีสำรอง</span>
+          <span>PS5 Remote Play</span>
           <span id="tilePsnStatus" class="warn-mark">!</span>
         </div>
-        <div id="tilePsnVal" class="status-tile-val">ตั้งค่าในหน้า ⚙️</div>
+        <div id="tilePsnVal" class="status-tile-val">เชื่อมต่อ PS5 (3 ขั้น)</div>
       </button>
     </section>
   </main>
@@ -281,18 +281,20 @@
           </div>
         </div>
 
-        <!-- PSN 2nd Account & PS5 IP -->
+        <!-- PSN 2nd Account & PS5 Remote Play (3-Step Wizard Launcher) -->
         <div class="form-section">
-          <h3>🎮 PS5 Remote Play (ไอดี PSN สำรอง &amp; IP เครื่อง)</h3>
-          <label class="field-label" for="psnIdInput">PSN Account ID (Base64 ของไอดีสำรอง)</label>
-          <input id="psnIdInput" class="text-input" type="text" placeholder="วางรหัส Base64 เช่น AAAAAAAAAAE=" autocomplete="off" />
-          <div id="psnValidationText" class="helper-note"></div>
-          <a class="link-btn" href="https://psn.flipscreen.games/" target="_blank" rel="noopener noreferrer">
-            🌐 เปิดเว็บหา PSN Account ID (psn.flipscreen.games) &nearr;
-          </a>
+          <h3>🎮 เชื่อมต่อ PS5 Remote Play (3 ขั้นตอน)</h3>
+          <div id="settingsPs5Summary" class="helper-note">ยังไม่ได้ตั้งค่าบัญชี PSN ที่ 2 / IP / PIN 8 หลัก</div>
+          <button id="openPs5WizardFromSettingsBtn" type="button" class="wizard-gradient-btn">
+            🔗 เปิดหน้าเชื่อมต่อ PS5 (ล็อกอิน Sony + PIN 8 หลัก)
+          </button>
 
-          <label class="field-label" for="ps5HostInput">IP เครื่อง PS5 (ไม่บังคับ)</label>
-          <input id="ps5HostInput" class="text-input" type="text" placeholder="เช่น 192.168.1.50" autocomplete="off" />
+          <label class="field-label" for="psnIdInput">PSN Account ID (Base64 ของไอดีสำรอง)</label>
+          <input id="psnIdInput" class="text-input" type="text" placeholder="วางรหัส Base64 หรือลิงก์ ?code=..." autocomplete="off" />
+          <div id="psnValidationText" class="helper-note"></div>
+
+          <label class="field-label" for="ps5HostInput">IP เครื่อง PS5</label>
+          <input id="ps5HostInput" class="text-input" type="text" placeholder="เช่น 192.168.1.107" autocomplete="off" />
         </div>
 
         <!-- Live Test -->
@@ -303,6 +305,68 @@
       </div>
     </div>
   </div>
+
+  <!-- PS5 3-Step Connect Wizard (Android-style Sony OAuth + IP + 8-digit PIN) -->
+  <section id="ps5WizardView" class="wizard-screen hidden">
+    <div class="wizard-header">
+      <button id="closePs5WizardBtn" type="button" class="wizard-close-btn" aria-label="ปิด">✕</button>
+      <h2 class="wizard-title">เชื่อมต่อ PS5 ง่ายๆ (3 ขั้นตอน)</h2>
+    </div>
+
+    <!-- Step 1: 2nd PSN Account + Sony OAuth Login -->
+    <div class="wizard-card">
+      <div class="wizard-card-head">
+        <h3>ขั้นที่ 1: บัญชี PSN ที่ 2 (ไม่แย่งจอยหลัก)</h3>
+        <span id="wizStep1Badge" class="wizard-step-badge">●</span>
+      </div>
+      <div class="helper-note">
+        แนะนำ: กดปุ่มแรกพิมพ์แค่ชื่อ PSN Online ID บัญชีที่ 2 (ไม่ต้องกรอกรหัสผ่าน) แล้วก็อป Encoded ID มาวาง <strong>หรือ</strong> กดเปิดหน้าล็อกอิน Sony ด้านล่าง พอถึงหน้าว่างสีขาวให้ก็อปลิงก์ด้านบน (ที่มี <code>?code=...</code>) มาวางแล้วกดบันทึก
+      </div>
+
+      <a class="wizard-gradient-btn" href="https://psn.flipscreen.games/" target="_blank" rel="noopener noreferrer">
+        <span>🔍</span>
+        <span>หา Account ID จากชื่อ PSN (ไม่ต้องใส่รหัส)</span>
+      </a>
+
+      <button id="wizOpenSonyLoginBtn" type="button" class="wizard-secondary-btn">
+        <span>🌐</span>
+        <span>หรือเปิดหน้าล็อกอิน Sony (Safari / Chrome)</span>
+      </button>
+
+      <div class="wizard-inline-row">
+        <input id="wizAccountIdInput" class="wizard-pill-input" type="text" placeholder="วางลิงก์ ?code=... หรือ Encoded ID (Base64)" autocomplete="off" />
+        <button id="wizSaveAccountBtn" type="button" class="wizard-save-btn">บันทึก</button>
+      </div>
+
+      <div id="wizStep1Status" class="wizard-status-box hidden"></div>
+    </div>
+
+    <!-- Step 2: PS5 Local Wi-Fi IP -->
+    <div class="wizard-card">
+      <div class="wizard-card-head">
+        <h3>ขั้นที่ 2: ระบุ IP เครื่อง PS5 ในวง Wi-Fi</h3>
+        <span id="wizStep2Badge" class="wizard-step-badge">●</span>
+      </div>
+      <div id="wizDiscoveryText" class="helper-note">
+        บน PS5 ไปที่: การตั้งค่า &gt; เครือข่าย &gt; สถานะการเชื่อมต่อ &gt; ดูสถานะการเชื่อมต่อ เพื่อดูเลข IP (เช่น 192.168.1.107)
+      </div>
+      <input id="wizPs5IpInput" class="wizard-pill-input" type="text" inputmode="decimal" placeholder="192.168.1.107" autocomplete="off" />
+    </div>
+
+    <!-- Step 3: 8-Digit PS5 Remote Play PIN -->
+    <div class="wizard-card">
+      <div class="wizard-card-head">
+        <h3>ขั้นที่ 3: กรอก PIN 8 หลักจาก PS5</h3>
+        <span id="wizStep3Badge" class="wizard-step-badge">●</span>
+      </div>
+      <div class="helper-note">
+        บน PS5 ไปที่: การตั้งค่า &gt; ระบบ &gt; Remote Play &gt; เชื่อมต่ออุปกรณ์
+      </div>
+      <input id="wizPinInput" class="wizard-pill-input pin-input" type="text" inputmode="numeric" maxlength="8" placeholder="กรอก PIN 8 หลัก" autocomplete="off" />
+      <button id="wizPairBtn" type="button" class="wizard-gradient-btn">จับคู่ PS5 ทันที</button>
+      <div id="wizPairStatus" class="wizard-status-box hidden"></div>
+    </div>
+  </section>
 
   <!-- Game Pack Sheet Modal -->
   <div id="gameModal" class="modal-backdrop hidden">
